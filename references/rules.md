@@ -1,6 +1,6 @@
-# Airbnb Swift Style Guide — Complete Rule Reference
+# Airbnb Swift Style Guide Rule Reference
 
-Source: https://github.com/airbnb/swift
+Compared against the [Airbnb Swift Style Guide through December 7, 2026](https://github.com/airbnb/swift/blob/b00af33b9f4666d07a1f931f98b4c3992b012341/README.md).
 
 ---
 
@@ -16,7 +16,9 @@ Source: https://github.com/airbnb/swift
 8. [File Organization](#8-file-organization)
 9. [SwiftUI](#9-swiftui)
 10. [Testing](#10-testing)
-11. [Tooling: SwiftFormat & SwiftLint](#11-tooling)
+11. [Performance](#11-performance)
+12. [Apple Frameworks](#12-apple-frameworks)
+13. [Tooling](#13-tooling)
 
 ---
 
@@ -393,10 +395,13 @@ let location =
     "Rogue planet"
   }
 
-let fuelType = switch engine {
-  case .ion: "xenon"
-  case .chemical: "liquid oxygen"
-}
+let fuelType =
+  switch engine {
+  case .ion:
+    "xenon"
+  case .chemical:
+    "liquid oxygen"
+  }
 ```
 
 **❌ Incorrect:**
@@ -411,7 +416,57 @@ if let star = planet.star {
 
 *Enforced by:* SwiftFormat `conditionalAssignment` rule.
 
-### 3.12 Type Shorthand Syntax
+### 3.12 Control Flow and Optional Bindings
+
+- Put the body of each `if` statement, `if` expression, and `switch` case on its own lines. For a conditional assignment, break after `=` and indent the expression.
+- Prefer an `if` expression for a single-expression return or assignment. A short, single-line ternary is permitted. Use a ternary for a condition nested in another expression, such as a SwiftUI modifier argument.
+- Prefer an exhaustive `switch` to branching on an enum with `if case … else`. A standalone `if case` without an `else` is outside this rule.
+- Prefer `if let planet` or `guard let planet` when unwrapping an existing identifier. Introduce a new name when it clarifies how the value is used.
+
+**✅ Correct**
+```swift
+let title =
+  if let planet {
+    planet.name
+  } else {
+    "Unknown planet"
+  }
+
+switch launchState {
+case .ready:
+  launch()
+case .delayed:
+  reschedule()
+}
+```
+
+**❌ Incorrect**
+```swift
+let title = if let unwrappedPlanet = planet { unwrappedPlanet.name } else { "Unknown planet" }
+
+if case .ready = launchState {
+  launch()
+} else {
+  reschedule()
+}
+```
+
+### 3.13 Identifier Backticks
+
+Omit backticks when the identifier can be written directly. Retain backticks for required escaping and for Swift Testing raw identifiers that contain spaces.
+
+**✅ Correct**
+```swift
+let orbitCount = 3
+let `class` = "terrestrial"
+```
+
+**❌ Incorrect**
+```swift
+let `orbitCount` = 3
+```
+
+### 3.14 Type Shorthand Syntax
 Prefer Swift shorthand syntax for standard library types.
 
 **✅ Correct:**
@@ -598,12 +653,19 @@ if let star = planet.star && star.isSun {
 
 ### 7.1 Omit Explicit Types When Inferable
 
+Use a leading-dot static member when the surrounding context already supplies the type, such as a typed return, a function argument, or assignment to an existing property. For a new declaration whose type comes from the right-hand side, use the explicit type on the right instead (see §7.2). Either initializer spelling is allowed when the surrounding context supplies the type.
+
 **✅ Correct:**
 ```swift
 let sun = Star(mass: 1.989e30)
 let earth = Planet.earth
 let isEnabled = true
 let count = 8
+launch(toward: .mars)
+
+var destination: Planet {
+  .earth
+}
 ```
 
 **❌ Incorrect:**
@@ -612,9 +674,14 @@ let sun: Star = Star(mass: 1.989e30)
 let earth: Planet = Planet.earth
 let isEnabled: Bool = true
 let count: Int = 8
+launch(toward: Planet.mars)
+
+var destination: Planet {
+  Planet.earth
+}
 ```
 
-**When explicit types ARE required:**
+**Examples where an explicit type supplies needed context:**
 ```swift
 let mass: Double          // no right-hand side
 let moon: PlanetaryBody = earth.moon  // RHS is not a static member
@@ -714,9 +781,9 @@ func launch(_ rocket: Rocket?) {
 }
 ```
 
-### 7.6 Optional Handling — No Force-Unwrap
-- Prefer `if let`, `guard let`, or optional chaining over `!`
-- Force-unwrap is acceptable only in tests or when a documented invariant makes `nil` impossible
+### 7.6 Optional Handling
+
+Prefer initializing properties in `init` instead of using implicitly unwrapped optionals. The guide cites `UIViewController.view` as an exception. In tests, use throwing assertions or ordinary optional handling to avoid crashing the suite (see §10.9).
 
 ### 7.7 Caseless Enums for Namespacing
 Use caseless `enum`s (not structs or classes) to group related `public` or `internal` constants and functions into namespaces. Enums cannot be instantiated, which prevents accidental misuse.
@@ -824,27 +891,121 @@ extension MyViewController: UITableViewDelegate {
 ```
 
 ### 8.3 Import Order
-Group and sort alphabetically: Swift stdlib → Apple frameworks → third-party → internal
 
+Keep a single import block below the file header, with a blank line before and after the block when adjacent content exists. Alphabetize and deduplicate imports. Put attributed imports after plain imports, ordered by attribute name.
+
+**✅ Correct**
 ```swift
 import Foundation
 import UIKit
+@_spi(Testing) import Navigation
+@testable import AppCore
+```
 
-import Alamofire
-import SnapKit
+**❌ Incorrect**
+```swift
+@testable import AppCore
+import UIKit
+@_spi(Testing) import Navigation
+import Foundation
+```
 
-import MyAppCore
+### 8.4 Blank Lines
+
+Separate multiline statements from adjacent statements at the same indentation level. A single-line variable declaration can stay with the next statement if that statement uses the variable and has no leading comment. Put a blank line before a standalone comment unless it starts the scope. Keep the edges of a scope compact. A type body that starts with a blank line also ends with one.
+
+**✅ Correct**
+```swift
+func reportVisiblePlanets() {
+  // Start with the current sky survey.
+  var names = [String]()
+  for planet in planets {
+    names.append(planet.name)
+  }
+
+  // Display the complete list.
+  display(names)
+}
+```
+
+**❌ Incorrect**
+```swift
+func reportVisiblePlanets() {
+
+  // Start with the current sky survey.
+  var names = [String]()
+  for planet in planets {
+    names.append(planet.name)
+  }
+  // Display the complete list.
+  display(names)
+
+}
 ```
 
 ---
 
 ## 9. SwiftUI
 
-### 9.1 Keep `body` Simple
-Extract sub-views or `@ViewBuilder` methods when `body` grows complex.
+### 9.1 Content Builders
 
-### 9.2 Previews
-Include a `#Preview` for every view. Use realistic data.
+Prefer `@ContentBuilder` over `@ViewBuilder` when available. Use the implicit builder on `View.body` and `ViewModifier.body(content:)`. A property or function returning one expression can usually omit the builder. Remove `Group` that only wraps the full contents of a builder. Preserve groups with modifiers or other behavior, and use `@ContentBuilder` where it can replace a group without changing behavior.
+
+**✅ Correct**
+```swift
+struct TelemetryView: View {
+  var body: some View {
+    Text("Telemetry")
+    readings
+  }
+
+  @ContentBuilder
+  var readings: some View {
+    Text("Altitude")
+    Text("Velocity")
+  }
+}
+```
+
+**❌ Incorrect**
+```swift
+struct TelemetryView: View {
+  @ViewBuilder
+  var body: some View {
+    Group {
+      Text("Telemetry")
+      readings
+    }
+  }
+
+  var readings: some View {
+    Group {
+      Text("Altitude")
+      Text("Velocity")
+    }
+  }
+}
+```
+
+### 9.2 Zero-Argument `onChange(of:)`
+
+Use the zero-argument closure when neither the old value nor the new value is used. Keep the two-argument form if the closure uses either value. Check deployment availability when migrating from the older single-argument API.
+
+**✅ Correct**
+```swift
+Text(query)
+  .onChange(of: query) {
+    refreshSuggestions()
+  }
+```
+
+**❌ Incorrect**
+```swift
+Text(query)
+  .onChange(of: query) { _, _ in
+    refreshSuggestions()
+  }
+```
 
 ### 9.3 Omit Redundant `EmptyView` Branches
 An `if` statement without an `else` branch implicitly produces no content when the condition is false, so an explicit `else { EmptyView() }` is redundant and should be removed.
@@ -914,7 +1075,7 @@ No `if`, `for`, or `switch` inside test methods. Use separate test methods or a 
 Multiple `XCTAssert` calls are fine as long as they all belong to the same behavior.
 
 ### 10.5 Swift Testing: Raw Identifiers for Test Function Names
-When using Swift Testing, name test functions using **raw identifiers** (backtick-wrapped, space-separated words) instead of camelCase. Never put display names inside the `@Test` macro. Suite type names use regular UpperCamelCase.
+When using Swift Testing, name test functions using **raw identifiers** (backtick-wrapped, space-separated words) instead of camelCase. Omit display-name strings from both `@Test` and `@Suite`. Suite type names use regular UpperCamelCase.
 
 **✅ Correct:**
 ```swift
@@ -940,7 +1101,7 @@ func warpDriveEnablesFTLTravel() { ... }
 struct `Spaceship tests` { ... }
 ```
 
-*Requires:* Swift SE-0451 raw identifiers (available in Swift 6+).
+*Requires:* Swift 6.2 or later ([SE-0451](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0451-escaped-identifiers.md)).
 
 ### 10.6 Swift Testing: Omit Redundant `@Suite` Macro
 Do not annotate a test suite with `@Suite` unless you are passing arguments (e.g., `.serialized`). The macro with no arguments is redundant — `@Test` discovery works the same without it.
@@ -978,13 +1139,8 @@ Do not pass a message string to `#expect` when it merely restates the condition.
 #expect(spaceship.isWarpDriveActive)
 #expect(spaceship.speed > lightSpeed)
 
-// Contextual message that adds new information
-#expect(spaceship.speed > lightSpeed,
-  "Spaceship must reach light speed before warp bubble forms")
-
-// Or use a comment instead
-// Spaceship must reach light speed before warp bubble forms
-#expect(spaceship.speed > lightSpeed)
+// Include context that cannot be inferred from the checked expression.
+#expect(route.isAvailable, "Launch window: \(launchWindow)")
 ```
 
 **❌ Incorrect:**
@@ -995,7 +1151,168 @@ Do not pass a message string to `#expect` when it merely restates the condition.
 
 ---
 
-## 11. Tooling
+### 10.8 Swift Testing Suites
+
+Prefer Swift Testing for new suites. Define suites as structs by default. Swift Testing creates a suite instance per test case, so use a class when the suite needs reference semantics.
+
+**✅ Correct**
+```swift
+import Testing
+
+struct OrbitTests {
+  @Test
+  func `new orbit starts inactive`() {
+    #expect(!Orbit().isActive)
+  }
+}
+```
+
+**❌ Incorrect for a new suite without a reason to use XCTest**
+```swift
+import XCTest
+
+final class OrbitTests: XCTestCase {
+  func testNewOrbitStartsInactive() {
+    XCTAssertFalse(Orbit().isActive)
+  }
+}
+```
+
+### 10.9 Assertions Instead of Early Exit
+
+In unit tests, unwrap with `try #require` or `try XCTUnwrap` and assert boolean conditions. Apply this rule to `guard` and to a final `if` that skips the assertions when its condition fails. Prefer throwing tests over `try!` and use throwing unwrapping or normal optional handling in place of `!`.
+
+**✅ Correct**
+```swift
+@Test
+func `active orbit is stable`() throws {
+  let orbit = try #require(activeOrbit)
+  #expect(orbit.isStable)
+}
+```
+
+**❌ Incorrect**
+```swift
+@Test
+func `active orbit is stable`() {
+  if let orbit = activeOrbit {
+    #expect(orbit.isStable)
+  }
+}
+```
+
+### 10.10 Extended Lifetime
+
+Avoid `withExtendedLifetime` and standalone `_ = value` assignments when their only purpose is keeping an already-used local alive until the end of a test. The guide permits `withExtendedLifetime` when the binding would otherwise trigger an unused-variable warning, such as a subscription token.
+
+**✅ Correct**
+```swift
+@Test
+func `observatory reports its scheduled target`() {
+  let observatory = Observatory()
+  #expect(observatory.target == .mars)
+}
+```
+
+**❌ Incorrect**
+```swift
+@Test
+func `observatory reports its scheduled target`() {
+  let observatory = Observatory()
+  #expect(observatory.target == .mars)
+  withExtendedLifetime(observatory) { }
+}
+```
+
+---
+
+## 11. Performance
+
+Choose the operation that returns the value the caller needs. Check the semantics of the original transformation before changing the order or number of closure calls.
+
+| Prefer | Replace |
+|--------|---------|
+| `items.count(where: { $0.isActive })` (Swift 6+) | `items.filter { $0.isActive }.count` |
+| `items.isEmpty` | `items.count == 0` |
+| `sections.flatMap { $0.items }` | `sections.map { $0.items }.reduce([], +)` |
+| `items.contains(where: { $0.isActive })` | `items.first(where: { $0.isActive }) != nil` |
+| `!items.contains(where: { $0.isActive })` | `items.filter { $0.isActive }.isEmpty` |
+| `text.contains("Mars")` | `text.range(of: "Mars") != nil` |
+| `items.first(where: { $0.isActive })` | `items.filter { $0.isActive }.first` |
+| `values.min()` | `values.sorted().first` |
+| `events.min(by: { $0.date < $1.date })` | `events.sorted(by: { $0.date < $1.date }).first` |
+
+Prefer `lazy.map` before a single-result operation such as `joined(separator:)`, `min()`, or `reduce` to avoid materializing a separate array. When the operation takes a predicate, often the transform can go directly into the predicate. This rule applies to single-result operations. A chain that produces another sequence with `filter` or `sorted()` is outside its scope.
+
+**✅ Correct**
+```swift
+let names = planets.lazy.map { $0.name }.joined(separator: ", ")
+let hasUnnamedPlanet = planets.contains(where: { $0.name.isEmpty })
+```
+
+**❌ Incorrect**
+```swift
+let names = planets.map { $0.name }.joined(separator: ", ")
+let hasUnnamedPlanet = planets.map { $0.name }.contains(where: { $0.isEmpty })
+```
+
+---
+
+## 12. Apple Frameworks
+
+### 12.1 Foundation Constructors
+
+Prefer Swift initializers over imported `Make` functions such as `NSMakeRange`.
+
+**✅ Correct**
+```swift
+let range = NSRange(location: 4, length: 3)
+```
+
+**❌ Incorrect**
+```swift
+let range = NSMakeRange(4, 3)
+```
+
+### 12.2 Typed Core Image Filters
+
+Import `CoreImage.CIFilterBuiltins` and use typed filter factories and properties in place of `CIFilter(name:)` and `setValue(_:forKey:)` where a typed equivalent is available.
+
+**✅ Correct**
+```swift
+import CoreImage.CIFilterBuiltins
+
+let blur = CIFilter.gaussianBlur()
+blur.inputImage = image
+blur.radius = 8
+```
+
+**❌ Incorrect**
+```swift
+import CoreImage
+
+let blur = CIFilter(name: "CIGaussianBlur")
+blur?.setValue(image, forKey: kCIInputImageKey)
+blur?.setValue(8, forKey: kCIInputRadiusKey)
+```
+
+### 12.3 Standard Library String Replacement
+
+Prefer `replacing(_:with:)` over the two-argument `replacingOccurrences(of:with:)` when the search string is nonempty. Keep Foundation overloads that use `options:` or `range:`. An empty search can insert the replacement at string boundaries with `replacing(_:with:)`, while Foundation's API leaves the string unchanged.
+
+**✅ Correct**
+```swift
+let slug = title.replacing(" ", with: "-")
+```
+
+**❌ Incorrect**
+```swift
+let slug = title.replacingOccurrences(of: " ", with: "-")
+```
+
+---
+
+## 13. Tooling
 
 ### SwiftFormat
 Handles whitespace, indentation, trailing commas, redundant `self`, brace style, and many style rules.

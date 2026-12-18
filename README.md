@@ -65,7 +65,7 @@ Committing this file means every team member gets the skill automatically with n
    ```bash
    git clone https://github.com/cassiewallace/Airbnb-Swift-Style-Agent-Skill.git
    ```
-2. Symlink or copy the `airbnb-swift-style/` skill folder into your agent's skills directory.
+2. Symlink or copy the checkout into your agent's skills directory as `airbnb-swift-style`. The checkout root contains `SKILL.md` and `references/`.
 3. Restart your agent or reload skills.
 
 #### Where to Save Skills
@@ -133,10 +133,9 @@ This skill gives your AI agent deep, rule-by-rule knowledge of the Airbnb Swift 
 Airbnb-Swift-Style-Agent-Skill/
 ├── .claude-plugin/
 │   └── manifest.json          # Plugin metadata for Claude Code marketplace
-├── airbnb-swift-style/        # The skill folder (this is what gets installed)
-│   ├── SKILL.md               # Main skill: decision trees and quick-reference rules
-│   └── references/
-│       └── rules.md           # Complete rule catalog with ✅/❌ code examples
+├── SKILL.md                   # Skill instructions and quick reference
+├── references/
+│   └── rules.md               # Rule explanations and examples
 ├── LICENSE
 └── README.md
 ```

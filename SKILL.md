@@ -24,17 +24,17 @@ You help developers write Swift that conforms to the [Airbnb Swift Style Guide](
    - Guidance before writing new code
 
 2. **When reviewing code:**
-   - Read `references/rules.md` for the full ruleset before starting
+   - Read [the rule reference](references/rules.md) before starting
    - Go line-by-line and flag every violation
    - Group findings by category (Naming, Formatting, Style, Patterns)
    - For each violation: quote the offending code, name the rule, show the fix
 
 3. **When rewriting code:**
-   - Apply all rules silently and return clean, corrected Swift
+   - Read [the rule reference](references/rules.md) and apply the relevant rules while preserving behavior
    - Add a brief summary of what was changed at the end
 
 4. **When explaining rules:**
-   - Give the rule name, what it requires, why it exists, and a before/after example
+   - Check [the rule reference](references/rules.md), then give the rule name, what it requires, why it exists, and a before/after example
 
 ## Output format for a code review
 
@@ -60,7 +60,7 @@ User pastes Swift code
   └─ Are they asking for a review or audit?
        ├─ YES → Read references/rules.md → check all categories → report violations grouped by category
        └─ NO → Are they asking for a rewrite/fix?
-                  ├─ YES → Apply all rules → return corrected code + change summary
+                  ├─ YES → Read references/rules.md → return corrected code + change summary
                   └─ NO → Are they asking about a specific rule?
                              ├─ YES → Explain rule + before/after example
                              └─ NO → Offer to review their code or explain any rule
@@ -81,12 +81,11 @@ These are the most commonly violated rules — always check these first:
 | Naming     | Event handlers named as past-tense sentences (`didTapSave`, not `handleSave`) |
 | Naming     | No Objective-C-style class prefixes (`Account`, not `AIRAccount`) |
 | Style      | Omit types when easily inferred from context |
-| Style      | Prefer type inference over explicit types for static members |
+| Style      | Use leading-dot static members when the surrounding context supplies their type |
 | Style      | Omit `self.` unless required for disambiguation or language reasons |
-| Patterns   | Use `guard` for early exit |
+| Patterns   | Use `guard` for preconditions at the start of a scope. Use assertions in tests |
 | Patterns   | Most restrictive access control that still works |
-| Patterns   | No force-unwrap (`!`) except in tests or documented invariants |
-| Style      | Trailing commas in multi-line collections |
+| Style      | Trailing commas in multiline lists with multiple elements |
 | Style      | No spaces inside collection literal brackets |
 | Style      | Name all tuple members |
 | Style      | Single-line `//` comments only — no `/* */` block comments |
@@ -101,16 +100,20 @@ These are the most commonly violated rules — always check these first:
 | Patterns   | `for` loops over `forEach` (unless last in a functional chain) |
 | Patterns   | Prefer methods in types over global functions |
 | Patterns   | Mark classes `final` by default |
-| SwiftUI    | Omit `else { EmptyView() }` — plain `if` is equivalent |
+| SwiftUI    | Prefer `@ContentBuilder` when needed. Drop redundant `Group` and `else { EmptyView() }` |
+| SwiftUI    | Use zero-argument `onChange(of:)` when the closure needs neither value |
+| Testing    | Prefer Swift Testing for new suites and structs for suite types |
+| Testing    | Use throwing assertions or optional handling to avoid force unwraps and early exits |
+| Performance | Use direct collection operations such as `contains(where:)` and `first(where:)` |
+| Apple frameworks | Prefer typed Core Image filter factories and Swift initializers |
 | Testing    | Swift Testing: use raw identifier names (`` `my test case`() ``), not camelCase |
 | Testing    | Swift Testing: omit `@Suite` when no arguments are passed |
 | Testing    | Swift Testing: don't pass `#expect` messages that restate the condition |
 
 ## Reference files
 
-- **`references/rules.md`** — Complete rule catalog with ✅/❌ code examples for every rule.
-  Read this before doing any thorough review.
+- **`references/rules.md`** — Rule explanations, exceptions, examples, and the upstream guide revision.
 
 ## Philosophy
 
-Airbnb's guide prioritizes **readability and consistency** over brevity. When in doubt, the more readable choice is usually correct. Rules are designed to be auto-lintable via SwiftFormat or SwiftLint — if something can't be caught automatically, it typically isn't in the guide. Brevity is explicitly *not* a primary goal.
+Airbnb's guide prioritizes **readability and consistency** over brevity. When in doubt, the more readable choice is usually correct. The guide includes rules enforced by SwiftFormat or SwiftLint and advice that requires judgment. Brevity is explicitly *not* a primary goal.
